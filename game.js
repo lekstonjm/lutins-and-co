@@ -21,14 +21,15 @@ ctx.scale(RES, RES);
    intervalle aléatoire d'arrivée des cadeaux, objectif de livraisons.
    --------------------------------------------------------------------- */
 const LEVELS = [
-  { speeds: [680, 680, 680, 680],       spawn: [2800, 4400], goal: 8,  max: 3, tuto: true },
-  { speeds: [650, 480, 720, 560],       spawn: [2500, 4000], goal: 10, max: 5 },
-  { speeds: [620, 600, 620, 600],       spawn: [2400, 3800], goal: 10, max: 5 },
-  { speeds: [560, 420, 680, 470],       spawn: [2000, 3300], goal: 12, max: 6 },
-  { speeds: [600, 540, 620, 540, 600],  spawn: [2200, 3500], goal: 12, max: 6 },
-  { speeds: [520, 380, 620, 420, 500],  spawn: [1800, 3000], goal: 14, max: 7 },
-  { speeds: [450, 330, 540, 360, 430],  spawn: [1500, 2600], goal: 15, max: 8 },
-  { speeds: [390, 300, 450, 300, 360],  spawn: [1300, 2200], goal: 18, max: 8 },
+  // bombs : part des objets envoyés par l'usine qui sont des bombes (à ne pas attraper !)
+  { speeds: [680, 680, 680, 680],                spawn: [2800, 4400], goal: 8,  max: 3, tuto: true },
+  { speeds: [650, 480, 720, 560],                spawn: [2500, 4000], goal: 10, max: 5 },
+  { speeds: [640, 580, 660, 600, 640, 580],      spawn: [2400, 3800], goal: 10, max: 7 },
+  { speeds: [620, 540, 660, 560, 620, 580],      spawn: [2200, 3500], goal: 12, max: 8, bombs: 0.22 },
+  { speeds: [560, 440, 640, 480, 580, 500],      spawn: [2000, 3200], goal: 12, max: 8, bombs: 0.25 },
+  { speeds: [510, 390, 590, 430, 530, 450],      spawn: [1800, 3000], goal: 14, max: 9, bombs: 0.28 },
+  { speeds: [450, 340, 540, 370, 470, 400],      spawn: [1600, 2700], goal: 15, max: 9, bombs: 0.30 },
+  { speeds: [390, 300, 460, 310, 410, 340],      spawn: [1400, 2300], goal: 18, max: 10, bombs: 0.30 },
 ];
 const MAX_MISS = 3;
 
@@ -118,6 +119,24 @@ function elfSprite(pose) {
 
 const SPR = {
   elf: [elfSprite(0), elfSprite(1)],
+  bomb: makeSprite(34, 38, 16, 36, g => {
+    circle(g, 0, -12, 11.5);                                         // corps
+    g.fillRect(-4.5, -27, 9, 5);                                     // culot
+    g.lineWidth = 2; g.beginPath(); g.moveTo(0, -27); g.quadraticCurveTo(3, -33, 9, -31); g.stroke(); // mèche
+    g.lineWidth = 1.6;                                               // étincelle
+    for (let a = 0; a < 4; a++) { const r = a * Math.PI / 4; g.beginPath(); g.moveTo(11 + Math.cos(r) * 5, -32 + Math.sin(r) * 5); g.lineTo(11 - Math.cos(r) * 5, -32 - Math.sin(r) * 5); g.stroke(); }
+    hole(g, h => { h.beginPath(); h.arc(0, -12, 7.5, Math.PI * 1.05, Math.PI * 1.45); h.lineWidth = 2.2; h.stroke(); }); // reflet
+  }),
+  boom: makeSprite(64, 64, 32, 32, g => {
+    g.beginPath();
+    for (let n = 0; n < 24; n++) { const a = n * Math.PI / 12, r = n % 2 ? 15 : (n % 4 ? 27 : 31); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.fill();
+    hole(g, h => {
+      h.beginPath();
+      for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8 + 0.2, r = n % 2 ? 6 : 12; h.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      h.closePath(); h.fill();
+    });
+  }),
   gift: makeSprite(30, 34, 15, 32, g => {
     g.fillRect(-11, -17, 22, 17);                     // boîte
     g.fillRect(-13, -23, 26, 5);                      // couvercle
@@ -216,6 +235,8 @@ const SFX = {
     const E = 659, G = 784, C = 523, D = 587, n = 0.14;
     [E, E, E, 0, E, E, E, 0, E, G, C, D, E].forEach((f, i) => f && beep(f, n * 0.9, i * n, 0.05));
   },
+  dud: () => beep(300, 0.06, 0, 0.04, 'triangle'),
+  boom: () => { beep(90, 0.5, 0, 0.12, 'sawtooth'); beep(60, 0.6, 0.05, 0.1, 'square'); },
   over: () => { [523, 440, 349, 262].forEach((f, i) => beep(f, 0.25, i * 0.28, 0.06)); },
 };
 
@@ -247,7 +268,7 @@ function levelDef(n) {
 function setupLevel(n) {
   const d = levelDef(n), k = d.speeds.length;
   S.level = n; S.goal = d.goal; S.delivered = 0;
-  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200; S.tuto = !!d.tuto;
+  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200; S.tuto = !!d.tuto; S.bombs = d.bombs || 0;
   S.belts = d.speeds.map((sp, i) => ({ y: beltY(i, k), dir: i % 2 === 0 ? 1 : -1, interval: sp, acc: d.tuto ? 0 : Math.random() * sp, phase: 0 }));
   const lv = side => S.belts.map((b, i) => i).filter(i => endSide(i) === side);
   S.elves = [0, 1].map(side => ({ side, levels: lv(side), idx: 0, poseT: 0, lock: 0, pending: 0 }));
@@ -280,6 +301,8 @@ function sleighX() { return sleighSide() ? 590 : 210; }
 const elfLevel = e => e.levels[e.idx];
 const elfHolding = e => S.gifts.some(g => g.state === 'held' && g.side === e.side);
 const occupied = (i, j) => S.gifts.some(g => g.state === 'belt' && g.belt === i && g.pos === j);
+const teeterAt = i => S.gifts.find(g => g.state === 'teeter' && g.belt === i);
+function dudX() { return sleighSide() ? 668 : 132; }
 
 /* ---------------------------------------------------------------------
    Logique
@@ -293,7 +316,9 @@ function startGame() {
 
 function tryCatch(g) {
   const side = endSide(g.belt), e = S.elves[side];
-  if (elfLevel(e) === g.belt && !elfHolding(e)) {
+  if (elfLevel(e) !== g.belt) return false;
+  if (g.kind === 'bomb') { explode(g); return true; }   // le lutin attrape la bombe : BOUM
+  if (!elfHolding(e)) {
     g.state = 'held'; g.side = side; g.holdT = 230;
     e.poseT = 320; e.lock = 200;
     S.score += 1;
@@ -306,18 +331,31 @@ function tryCatch(g) {
 function stepBelt(i) {
   const b = S.belts[i];
   b.phase ^= 1;
-  // le cadeau en équilibre au bout tombe s'il n'a pas été rattrapé
-  const t = S.gifts.find(g => g.state === 'teeter' && g.belt === i);
-  if (t) { miss(t); return; }
+  // en bout de tapis : le cadeau non rattrapé se casse ; la bombe tombe sur le tapis du dessous
+  const t = teeterAt(i);
+  if (t && t.kind !== 'bomb') { miss(t); return; }
+  if (t) {
+    if (i === K() - 1) { t.state = 'dud'; t.t = 700; S.score += 1; SFX.dud(); }
+    else if (!occupied(i + 1, 0)) { t.state = 'belt'; t.belt = i + 1; t.pos = 0; S.score += 1; SFX.dud(); }
+  }
   const onBelt = S.gifts.filter(g => g.state === 'belt' && g.belt === i).sort((a, c) => c.pos - a.pos);
   for (const g of onBelt) {
     if (g.pos === L - 1) {
+      if (teeterAt(i)) continue;                       // bombe encore en bout de tapis
       g.state = 'teeter';
       tryCatch(g);
     } else if (!occupied(i, g.pos + 1)) {
       g.pos++;
     }
   }
+}
+
+function explode(g) {
+  g.state = 'boom'; g.side = endSide(g.belt);
+  S.crash = g; S.misses++;
+  S.mode = 'miss'; S.modeT = 0;
+  SFX.boom();
+  if (navigator.vibrate) navigator.vibrate([200, 50, 120]);
 }
 
 function miss(g) {
@@ -379,13 +417,14 @@ function update(dt) {
 
   // arrivée aléatoire des cadeaux par le tuyau de l'usine
   S.spawnT -= dt;
-  const active = S.gifts.filter(g => g.state !== 'sleigh').length;
+  const active = S.gifts.filter(g => g.state !== 'sleigh' && g.state !== 'dud').length;
   const inPipe = S.gifts.some(g => g.state === 'pipe');
   if (S.spawnT <= 0 && !inPipe) {
     if (active < S.maxGifts) {
       // tuto : un cadeau reste un pas dans le tuyau ; ensuite, de 1 à 3 pas au hasard
       const hold = S.tuto ? 1 : rand(0.6, 2.8);
-      S.gifts.push({ state: 'pipe', t: S.belts[0].interval * sf * hold });
+      const kind = Math.random() < S.bombs ? 'bomb' : 'gift';
+      S.gifts.push({ state: 'pipe', kind, t: S.belts[0].interval * sf * hold });
       S.spawnT = nextGap() * sf;
       SFX.spawn();
     } else if (!S.tuto) {
@@ -420,11 +459,11 @@ function update(dt) {
       } else if (!occupied(g.belt + 1, 0)) {
         g.state = 'belt'; g.belt++; g.pos = 0;
       }
-    } else if (g.state === 'sleigh') {
+    } else if (g.state === 'sleigh' || g.state === 'dud') {
       g.t -= dt;
     }
   }
-  S.gifts = S.gifts.filter(g => !(g.state === 'sleigh' && g.t <= 0));
+  S.gifts = S.gifts.filter(g => !((g.state === 'sleigh' || g.state === 'dud') && g.t <= 0));
 
   if (S.delivered >= S.goal) {
     S.mode = 'levelup'; S.modeT = 0;
@@ -480,7 +519,7 @@ function drawDecor() {
       rrect(BELT_X0, y, BELT_X1 - BELT_X0, 14, 7); ctx.stroke();
       for (const x of [BELT_X0 + 7, BELT_X1 - 7]) { ctx.beginPath(); ctx.arc(x, y + 7, 5, 0, 7); ctx.stroke(); }
       // flèche de sens sous le tapis
-      const d = S.belts[i].dir, cx = 400;
+      const d = S.belts[i].dir, cx = 358;
       ctx.beginPath(); ctx.moveTo(cx - 14 * d, y + 22); ctx.lineTo(cx + 14 * d, y + 22);
       ctx.moveTo(cx + 8 * d, y + 18); ctx.lineTo(cx + 14 * d, y + 22); ctx.lineTo(cx + 8 * d, y + 26); ctx.stroke();
       // pieds du tapis
@@ -531,12 +570,21 @@ function drawSegments() {
 
   const has = (pred) => S.gifts.some(pred);
   // cadeau à la sortie du tuyau
-  drawSprite(SPR.gift, PIPE_X, PIPE_Y, has(g => g.state === 'pipe'));
+  const B = S.bombs > 0;   // les emplacements de bombe n'existent qu'aux niveaux à bombes
+  const isB = g => g.kind === 'bomb';
+  drawSprite(SPR.gift, PIPE_X, PIPE_Y, has(g => g.state === 'pipe' && !isB(g)));
+  if (B) drawSprite(SPR.bomb, PIPE_X, PIPE_Y, has(g => g.state === 'pipe' && isB(g)));
   // cadeaux sur les tapis + en bout de tapis (en équilibre)
   for (let i = 0; i < k; i++) {
     const y = S.belts[i].y;
-    for (let j = 0; j < L; j++) drawSprite(SPR.gift, slotX(i, j), y, has(g => g.state === 'belt' && g.belt === i && g.pos === j));
-    drawSprite(SPR.gift, teeterX(i), y + 2, has(g => g.state === 'teeter' && g.belt === i), { rot: 0.38 * S.belts[i].dir });
+    for (let j = 0; j < L; j++) {
+      const at = g => g.state === 'belt' && g.belt === i && g.pos === j;
+      drawSprite(SPR.gift, slotX(i, j), y, has(g => at(g) && !isB(g)));
+      if (B) drawSprite(SPR.bomb, slotX(i, j), y, has(g => at(g) && isB(g)));
+    }
+    const tt = g => g.state === 'teeter' && g.belt === i;
+    drawSprite(SPR.gift, teeterX(i), y + 2, has(g => tt(g) && !isB(g)), { rot: 0.38 * S.belts[i].dir });
+    if (B) drawSprite(SPR.bomb, teeterX(i), y + 2, has(g => tt(g) && isB(g)), { rot: 0.3 * S.belts[i].dir });
   }
   // lutins sur les échelles (pose repos / pose attrape) + cadeau dans les mains
   for (const e of S.elves) {
@@ -547,12 +595,14 @@ function drawSegments() {
       drawSprite(SPR.elf[0], x, y, here && !catching, { flip: e.side === 1, scale: ELF_SCALE });
       drawSprite(SPR.elf[1], x, y, catching, { flip: e.side === 1, scale: ELF_SCALE });
       drawSprite(SPR.gift, heldX(e.side), S.belts[lvl].y - 8, has(g => g.state === 'held' && g.side === e.side && g.belt === lvl));
+      if (B) drawSprite(SPR.boom, heldX(e.side) - (e.side ? 4 : -4), S.belts[lvl].y - 26, !!(S.crash && S.crash.state === 'boom' && S.crash.belt === lvl && blink));
     }
   }
   // cadeaux cassés au sol
-  for (let s = 0; s < 2; s++) drawSprite(SPR.crash, crashX(s), FLOOR - 1, !!(S.crash && S.crash.side === s && blink), { flip: s === 0 });
+  for (let s = 0; s < 2; s++) drawSprite(SPR.crash, crashX(s), FLOOR - 1, !!(S.crash && S.crash.state === 'crash' && S.crash.side === s && blink), { flip: s === 0 });
   // cadeau livré dans le traîneau
   drawSprite(SPR.gift, sleighX(), 406, has(g => g.state === 'sleigh'));
+  if (B) drawSprite(SPR.bomb, dudX(), FLOOR - 1, has(g => g.state === 'dud'));   // bombe évitée, tombée au sol
 
   // HUD
   const showBest = S.mode === 'title';

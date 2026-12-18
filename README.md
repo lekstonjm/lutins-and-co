@@ -20,7 +20,11 @@ Sur l'écran titre, les sticks choisissent le niveau parmi ceux débloqués.
 ## Règles
 - +1 point par cadeau attrapé, +3 par cadeau livré dans le traîneau.
 - 3 cadeaux cassés = GAME OVER. Finir un niveau efface une faute.
-- 8 niveaux (4 puis 5 tapis, chaque lutin a au moins deux étages). Ensuite ils recommencent, plus vite.
+- Niveau 1 : 4 tapis, rythme régulier (tuto). Niveau 2 : 4 tapis, arrivées irrégulières.
+  Niveau 3 : 6 tapis. Dès le niveau 4 : des bombes arrivent avec les cadeaux.
+- Bombes : ne pas les attraper ! Une bombe non attrapée tombe sur le tapis du dessous
+  (+1 point à chaque bout de tapis évité). Un lutin qui la touche la fait exploser (= 1 faute).
+- 8 niveaux en tout. Ensuite ils recommencent, plus vite.
   Les réglages sont dans `LEVELS` (`game.js`).
 
 ## Lancer
