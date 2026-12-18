@@ -1,0 +1,111 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: radial-gradient(ellipse at center, #3b1214 0%, #160506 100%);
+  font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+  color: #f4e6c0;
+}
+#console {
+  position: absolute; inset: 0;
+  display: flex; align-items: stretch; justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+           max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  gap: 1.2vw;
+}
+#console::before {
+  content: ""; position: absolute; inset: 6px; border-radius: 28px; z-index: -1;
+  background: linear-gradient(160deg, #c22432 0%, #a51a26 45%, #7c111b 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset 0 -4px 10px rgba(0,0,0,.35), 0 8px 30px rgba(0,0,0,.6);
+  border: 3px solid #d9b45a;
+}
+
+/* ---------- Centre : écran ---------- */
+.center {
+  flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2vh; min-width: 0;
+}
+.brand { font-size: clamp(12px, 3.2vh, 26px); letter-spacing: .25em; color: #f3d77a; text-shadow: 0 2px 0 #5a0b12; white-space: nowrap; }
+.brand .star { color: #fff6cf; }
+.bezel {
+  background: #1e1f22; border-radius: 14px; padding: 2.2vh 2.4vh 2.6vh;
+  box-shadow: inset 0 0 0 2px #3a3b40, 0 3px 0 #4b0a10;
+  position: relative;
+}
+.bezel-label { position: absolute; top: .45vh; left: 0; right: 0; text-align: center; font-size: clamp(6px, 1.4vh, 11px); color: #8d8f96; letter-spacing: .3em; }
+.screen {
+  /* l'écran prend la place disponible en 16:9 */
+  width: min(66vw, calc((100vh - var(--chrome, 160px)) * 16 / 9));
+  aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; position: relative;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.5);
+}
+.screen::after { /* reflet vitre */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(255,255,255,.06) 100%);
+}
+#lcd { width: 100%; height: 100%; display: block; }
+
+.buttons { display: flex; align-items: center; gap: 3vw; }
+button {
+  font-family: inherit; cursor: pointer; border: none; color: #3b0a0f; touch-action: manipulation;
+}
+button.pill {
+  background: linear-gradient(#f2e3b3, #cdb57a); border-radius: 999px; padding: .9vh 2.2vw;
+  font-size: clamp(9px, 2vh, 15px); letter-spacing: .1em; box-shadow: 0 3px 0 #5a0b12;
+}
+button.round {
+  width: clamp(38px, 9vh, 70px); height: clamp(38px, 9vh, 70px); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #e3b844 55%, #a77d1c);
+  font-size: clamp(8px, 1.8vh, 13px); box-shadow: 0 4px 0 #5a0b12;
+}
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 #5a0b12; }
+button.off { opacity: .55; }
+
+/* ---------- Côtés : sticks verticaux ---------- */
+.side {
+  flex: 1 1 0; max-width: 20vw; min-width: 70px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh;
+  touch-action: none; cursor: grab;
+}
+.side-label { font-size: clamp(8px, 1.8vh, 13px); text-align: center; color: #f3d77a; letter-spacing: .12em; }
+.arrow { font-size: clamp(12px, 3vh, 22px); color: #f3d77a; opacity: .8; }
+.keys { font-size: clamp(7px, 1.5vh, 11px); color: #f0c9c9; opacity: .6; font-family: monospace; }
+.stick { position: relative; width: clamp(54px, 13vh, 96px); height: clamp(150px, 48vh, 300px); }
+.track {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 36%; transform: translateX(-50%);
+  border-radius: 999px; background: linear-gradient(90deg, #170405, #3a0a0f 50%, #170405);
+  box-shadow: inset 0 0 8px #000, 0 0 0 3px #d9b45a;
+}
+.knob {
+  position: absolute; left: 50%; top: 50%; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f1f1 18%, #d22c3a 32%, #8f1220 80%);
+  box-shadow: 0 6px 10px rgba(0,0,0,.55), inset 0 -4px 8px rgba(0,0,0,.35);
+  transition: transform .08s ease-out;
+}
+.side.active .knob { transition: none; }
+
+/* ---------- Mode portrait ---------- */
+#rotate {
+  display: none; position: fixed; inset: 0; z-index: 10; background: #160506;
+  flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  color: #f3d77a; font-size: 18px;
+}
+#rotate .phone { font-size: 64px; animation: turn 2s ease-in-out infinite; }
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (max-width: 900px) {
+  #rotate { display: flex; }
+}
+
+/* Écrans peu hauts (téléphone en paysage) : on gagne de la place pour l'écran */
+@media (max-height: 520px) {
+  :root { --chrome: 112px; }
+  .center { gap: 4px; }
+  .bezel { padding: 12px 12px 10px; border-radius: 10px; }
+  .bezel-label { display: none; }
+  .brand { font-size: 13px; }
+  .buttons { gap: 18px; }
+  button.round { width: 40px; height: 40px; font-size: 8px; }
+  button.pill { padding: 5px 14px; font-size: 10px; }
+  .keys, .side-label { display: none; }
+}

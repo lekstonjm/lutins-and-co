@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8e1620">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Lutins & Co — jeu électronique de poche façon années 80 : attrape les cadeaux sur les tapis roulants !">
+<title>Lutins &amp; Co</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="console">
+  <div class="side" id="side-left" data-side="0">
+    <div class="side-label">LUTIN<br>GAUCHE</div>
+    <div class="arrow">▲</div>
+    <div class="stick"><div class="track"></div><div class="knob"></div></div>
+    <div class="arrow">▼</div>
+    <div class="keys">W / S</div>
+  </div>
+
+  <div class="center">
+    <div class="brand"><span class="star">✦</span> LUTINS &amp; CO <span class="star">✦</span></div>
+    <div class="bezel">
+      <div class="bezel-label">GIFT FACTORY · WIDE SCREEN</div>
+      <div class="screen"><canvas id="lcd"></canvas></div>
+    </div>
+    <div class="buttons">
+      <button id="btn-sound" class="pill">SON</button>
+      <button id="btn-start" class="round">START</button>
+      <button id="btn-pause" class="pill">PAUSE</button>
+    </div>
+  </div>
+
+  <div class="side" id="side-right" data-side="1">
+    <div class="side-label">LUTIN<br>DROIT</div>
+    <div class="arrow">▲</div>
+    <div class="stick"><div class="track"></div><div class="knob"></div></div>
+    <div class="arrow">▼</div>
+    <div class="keys">↑ / ↓</div>
+  </div>
+</div>
+
+<div id="rotate">
+  <div class="phone">📱</div>
+  <p>Tourne ton appareil en mode paysage</p>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
