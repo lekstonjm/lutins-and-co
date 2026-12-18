@@ -21,14 +21,14 @@ ctx.scale(RES, RES);
    intervalle aléatoire d'arrivée des cadeaux, objectif de livraisons.
    --------------------------------------------------------------------- */
 const LEVELS = [
-  { speeds: [680, 680, 680, 680],       spawn: [2800, 4400], goal: 8,  max: 3 },
-  { speeds: [650, 480, 720, 560],       spawn: [2500, 4000], goal: 10, max: 3 },
-  { speeds: [620, 600, 620, 600],       spawn: [2400, 3800], goal: 10, max: 4 },
-  { speeds: [560, 420, 680, 470],       spawn: [2000, 3300], goal: 12, max: 4 },
-  { speeds: [600, 540, 620, 540, 600],  spawn: [2200, 3500], goal: 12, max: 5 },
-  { speeds: [520, 380, 620, 420, 500],  spawn: [1800, 3000], goal: 14, max: 5 },
-  { speeds: [450, 330, 540, 360, 430],  spawn: [1500, 2600], goal: 15, max: 6 },
-  { speeds: [390, 300, 450, 300, 360],  spawn: [1300, 2200], goal: 18, max: 6 },
+  { speeds: [680, 680, 680, 680],       spawn: [2800, 4400], goal: 8,  max: 3, tuto: true },
+  { speeds: [650, 480, 720, 560],       spawn: [2500, 4000], goal: 10, max: 5 },
+  { speeds: [620, 600, 620, 600],       spawn: [2400, 3800], goal: 10, max: 5 },
+  { speeds: [560, 420, 680, 470],       spawn: [2000, 3300], goal: 12, max: 6 },
+  { speeds: [600, 540, 620, 540, 600],  spawn: [2200, 3500], goal: 12, max: 6 },
+  { speeds: [520, 380, 620, 420, 500],  spawn: [1800, 3000], goal: 14, max: 7 },
+  { speeds: [450, 330, 540, 360, 430],  spawn: [1500, 2600], goal: 15, max: 8 },
+  { speeds: [390, 300, 450, 300, 360],  spawn: [1300, 2200], goal: 18, max: 8 },
 ];
 const MAX_MISS = 3;
 
@@ -247,8 +247,8 @@ function levelDef(n) {
 function setupLevel(n) {
   const d = levelDef(n), k = d.speeds.length;
   S.level = n; S.goal = d.goal; S.delivered = 0;
-  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200;
-  S.belts = d.speeds.map((sp, i) => ({ y: beltY(i, k), dir: i % 2 === 0 ? 1 : -1, interval: sp, acc: 0, phase: 0 }));
+  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200; S.tuto = !!d.tuto;
+  S.belts = d.speeds.map((sp, i) => ({ y: beltY(i, k), dir: i % 2 === 0 ? 1 : -1, interval: sp, acc: d.tuto ? 0 : Math.random() * sp, phase: 0 }));
   const lv = side => S.belts.map((b, i) => i).filter(i => endSide(i) === side);
   S.elves = [0, 1].map(side => ({ side, levels: lv(side), idx: 0, poseT: 0, lock: 0, pending: 0 }));
   S.gifts = []; S.crash = null;
@@ -258,6 +258,16 @@ const endSide = i => (S.belts[i].dir > 0 ? 1 : 0);
 const K = () => S.belts.length;
 const speedFactor = () => 1 - 0.18 * Math.min(1, S.delivered / S.goal);
 const rand = (a, b) => a + Math.random() * (b - a);
+// délai avant le prochain cadeau : régulier au niveau 1 (tuto), irrégulier ensuite
+// (parfois deux cadeaux coup sur coup, parfois une longue pause)
+function nextGap() {
+  const [lo, hi] = S.spawn;
+  if (S.tuto) return rand(lo, hi);
+  const r = Math.random();
+  if (r < 0.25) return rand(0.25, 0.5) * lo;
+  if (r < 0.8) return rand(lo, hi);
+  return rand(hi, 1.7 * hi);
+}
 
 function slotX(i, j) { const st = (SLOT_X1 - SLOT_X0) / (L - 1); return S.belts[i].dir > 0 ? SLOT_X0 + j * st : SLOT_X1 - j * st; }
 function teeterX(i) { return S.belts[i].dir > 0 ? BELT_X1 + 6 : BELT_X0 - 6; }
@@ -370,10 +380,19 @@ function update(dt) {
   // arrivée aléatoire des cadeaux par le tuyau de l'usine
   S.spawnT -= dt;
   const active = S.gifts.filter(g => g.state !== 'sleigh').length;
-  if (S.spawnT <= 0 && !S.gifts.some(g => g.state === 'pipe') && active < S.maxGifts) {
-    S.gifts.push({ state: 'pipe', t: S.belts[0].interval * sf });
-    S.spawnT = rand(S.spawn[0], S.spawn[1]) * sf;
-    SFX.spawn();
+  const inPipe = S.gifts.some(g => g.state === 'pipe');
+  if (S.spawnT <= 0 && !inPipe) {
+    if (active < S.maxGifts) {
+      // tuto : un cadeau reste un pas dans le tuyau ; ensuite, de 1 à 3 pas au hasard
+      const hold = S.tuto ? 1 : rand(0.6, 2.8);
+      S.gifts.push({ state: 'pipe', t: S.belts[0].interval * sf * hold });
+      S.spawnT = nextGap() * sf;
+      SFX.spawn();
+    } else if (!S.tuto) {
+      // trop de cadeaux en jeu : on retire un délai au hasard plutôt que de relancer
+      // dès qu'une place se libère (sinon les cadeaux arrivent par vagues)
+      S.spawnT = rand(0.3, 1) * S.spawn[0] * sf;
+    }
   }
   for (const g of S.gifts) {
     if (g.state === 'pipe') {
