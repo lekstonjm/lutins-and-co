@@ -2,7 +2,7 @@ name: Déploiement GitHub Pages
 
 on:
   push:
-    branches: [claude/loving-galileo-b0ffdz, main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
