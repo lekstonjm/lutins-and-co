@@ -21,8 +21,8 @@ ctx.scale(RES, RES);
    intervalle aléatoire d'arrivée des cadeaux, objectif de livraisons.
    --------------------------------------------------------------------- */
 const LEVELS = [
-  { speeds: [650, 650, 650],            spawn: [2600, 4200], goal: 8,  max: 3 },
-  { speeds: [620, 440, 700],            spawn: [2300, 3800], goal: 10, max: 3 },
+  { speeds: [680, 680, 680, 680],       spawn: [2800, 4400], goal: 8,  max: 3 },
+  { speeds: [650, 480, 720, 560],       spawn: [2500, 4000], goal: 10, max: 3 },
   { speeds: [620, 600, 620, 600],       spawn: [2400, 3800], goal: 10, max: 4 },
   { speeds: [560, 420, 680, 470],       spawn: [2000, 3300], goal: 12, max: 4 },
   { speeds: [600, 540, 620, 540, 600],  spawn: [2200, 3500], goal: 12, max: 5 },
