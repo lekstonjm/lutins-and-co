@@ -1,5 +1,5 @@
 // Service worker : met le jeu en cache pour jouer hors-ligne.
-const CACHE = 'lutins-v4';
+const CACHE = 'lutins-v5';
 const ASSETS = ['./', 'index.html', 'style.css', 'game.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

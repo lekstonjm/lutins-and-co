@@ -23,8 +23,9 @@ ctx.scale(RES, RES);
 const LEVELS = [
   // bombs : part des objets envoyés par l'usine qui sont des bombes (à ne pas attraper !)
   { speeds: [680, 680, 680, 680],                spawn: [2800, 4400], goal: 8,  max: 3, tuto: true },
-  { speeds: [650, 480, 720, 560],                spawn: [2500, 4000], goal: 10, max: 5 },
-  { speeds: [640, 580, 660, 600, 640, 580],      spawn: [2400, 3800], goal: 10, max: 7 },
+  // burst : probabilité qu'un objet suive le précédent de très près (coïncidences)
+  { speeds: [640, 460, 700, 520],                spawn: [2200, 3800], goal: 10, max: 6, burst: 0.4 },
+  { speeds: [620, 480, 680, 520],                spawn: [2200, 3600], goal: 12, max: 6, burst: 0.3, bombs: 0.2 },
   { speeds: [620, 540, 660, 560, 620, 580],      spawn: [2200, 3500], goal: 12, max: 8, bombs: 0.22 },
   { speeds: [560, 440, 640, 480, 580, 500],      spawn: [2000, 3200], goal: 12, max: 8, bombs: 0.25 },
   { speeds: [510, 390, 590, 430, 530, 450],      spawn: [1800, 3000], goal: 14, max: 9, bombs: 0.28 },
@@ -268,7 +269,7 @@ function levelDef(n) {
 function setupLevel(n) {
   const d = levelDef(n), k = d.speeds.length;
   S.level = n; S.goal = d.goal; S.delivered = 0;
-  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200; S.tuto = !!d.tuto; S.bombs = d.bombs || 0;
+  S.spawn = d.spawn; S.maxGifts = d.max; S.spawnT = 1200; S.tuto = !!d.tuto; S.bombs = d.bombs || 0; S.burst = d.burst ?? 0.25;
   S.belts = d.speeds.map((sp, i) => ({ y: beltY(i, k), dir: i % 2 === 0 ? 1 : -1, interval: sp, acc: d.tuto ? 0 : Math.random() * sp, phase: 0 }));
   const lv = side => S.belts.map((b, i) => i).filter(i => endSide(i) === side);
   S.elves = [0, 1].map(side => ({ side, levels: lv(side), idx: 0, poseT: 0, lock: 0, pending: 0 }));
@@ -285,8 +286,8 @@ function nextGap() {
   const [lo, hi] = S.spawn;
   if (S.tuto) return rand(lo, hi);
   const r = Math.random();
-  if (r < 0.25) return rand(0.25, 0.5) * lo;
-  if (r < 0.8) return rand(lo, hi);
+  if (r < S.burst) return rand(0.2, 0.45) * lo;
+  if (r < S.burst + 0.55) return rand(lo, hi);
   return rand(hi, 1.7 * hi);
 }
 
